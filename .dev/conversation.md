@@ -25,3 +25,4 @@
 - Spec drafted (.dev/spec.md): M1-M5, N1-N2, AC1-AC6 (ticket AC2 → AC1, ticket AC3 → AC4).
 - Ambiguity pass: actors n/a (dev/CI) · data scope n/a · boundaries: bundle copied alone, no node_modules on resolution path (AC1) · errors: run_tests unreachable host → connection error, not module error (AC3) · existing behaviour: unbundled server + suites preserved (N1/AC6) · upgrade/existing data n/a. No open questions.
 - Spec go → **Go** (judge ASK, Go 0.8; owner approved 2026-11-29). AC4 fallback dropped.
+- Verify: 1 violation (AC5 route not observable by test_cmd) → fixed mechanically: AC5 now reads the CI workflow definition. last_step verified → handoff.

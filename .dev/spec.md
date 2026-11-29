@@ -40,8 +40,9 @@ merged into the org repo; what is missing is a build output that runs on its own
 - AC4 WHEN the bundle starts with a valid AL language server path THE SYSTEM SHALL compile a sample AL
   project with the same diagnostics as the unbundled server. (covers M2) — route: test_cmd (e2e, needs
   the AL LS; CI installs it, locally `npm run install:al-ls`)
-- AC5 WHEN CI runs on a push or pull request THE SYSTEM SHALL build the bundle and run AC1–AC4 on
-  ubuntu and windows. (covers M5) — route: test_cmd (proven by the PR's CI run)
+- AC5 WHEN the CI workflow definition is read THE SYSTEM SHALL show a job that, on both ubuntu and
+  windows, builds the bundle and runs the checks of AC1–AC4. (covers M5) — route: test_cmd (a test
+  reads the workflow definition; the PR's CI run is supporting evidence, not the proof)
 - AC6 WHEN the change is complete THE SYSTEM SHALL keep `npm run build`, `npm run typecheck`,
   `npm run test:unit` and `npm run test:e2e` green on the unbundled server. (covers N1, kind: preserve)
   — route: test_cmd

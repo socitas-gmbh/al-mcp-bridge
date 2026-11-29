@@ -1,0 +1,8 @@
+[
+ {"id": "AC1", "ears": "WHEN the build runs THE SYSTEM SHALL emit a single server file that, copied alone into a directory with no node_modules on its resolution path, starts under node and completes the MCP handshake.", "kind": "change", "route": "test_cmd", "status": "failing", "test": null, "evidence": null},
+ {"id": "AC2", "ears": "WHEN the bundled server and the unbundled server are asked for their tool list THE SYSTEM SHALL return the same set of tool names.", "kind": "change", "route": "test_cmd", "status": "failing", "test": null, "evidence": null},
+ {"id": "AC3", "ears": "WHEN the bundled server, started from a copy with no node_modules, runs al_run_tests against an unreachable host THE SYSTEM SHALL fail with a connection error and never with a module-not-found error.", "kind": "change", "route": "test_cmd", "status": "failing", "test": null, "evidence": null},
+ {"id": "AC4", "ears": "WHEN the bundle starts with a valid AL language server path THE SYSTEM SHALL compile a sample AL project with the same diagnostics as the unbundled server.", "kind": "change", "route": "test_cmd", "status": "failing", "test": null, "evidence": null},
+ {"id": "AC5", "ears": "WHEN the CI workflow definition is read THE SYSTEM SHALL show a job that, on both ubuntu and windows, builds the bundle and runs the checks of AC1-AC4.", "kind": "change", "route": "test_cmd", "status": "failing", "test": null, "evidence": null},
+ {"id": "AC6", "ears": "WHEN the change is complete THE SYSTEM SHALL keep npm run build, npm run typecheck, npm run test:unit and npm run test:e2e green on the unbundled server.", "kind": "preserve", "route": "test_cmd", "status": "failing", "test": null, "evidence": null}
+]
