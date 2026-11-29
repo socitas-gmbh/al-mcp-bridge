@@ -1,5 +1,5 @@
 # Agent State — 14
-updated:        2026-11-29T19:06:44Z
+updated:        2026-11-29T19:37:40Z
 ticket_seen:    2026-11-29T18:55:04Z
 source:         github
 ticket:         socitas-gmbh/claude-al-development#14
@@ -17,9 +17,9 @@ tags:           mcp
 route:          spec
 design_model:   opus
 phase:          spec-drafted
-spec_approved:  no
+spec_approved:  yes
 pr:             none
-last_step:      routed
+last_step:      spec
 worktree:       /home/trto/so-vm/al-mcp-bridge-org--14-single-file-bundle-build
 notes:          Issue lives in claude-al-development, code in socitas-gmbh/al-mcp-bridge (org fork of ChristianHovenbitzer, created 2026-11-29 at the owner's request). Owner dropped AC1 (forks merge: already there) and AC5 (old-repo READMEs). Remaining AC2-AC4. PR goes to the org repo and carries a cross-repo Closes line.
 state_active_move: error-label-create
