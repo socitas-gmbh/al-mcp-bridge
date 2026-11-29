@@ -83,6 +83,7 @@ export async function startBridge(opts) {
     ...(opts.workspace ? { AL_WORKSPACE: opts.workspace } : {}),
     AL_DIAGNOSTICS_SETTLE_MS: String(opts.diagnosticsSettleMs ?? 5000),
   };
+  if (!opts.workspace) delete env.AL_WORKSPACE;
   Object.assign(env, opts.env ?? {});
   delete env.NODE_PATH; // a lone copy must not borrow modules from anywhere
   if (opts.extraAnalyzers?.length) {

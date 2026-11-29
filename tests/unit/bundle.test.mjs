@@ -3,8 +3,8 @@
  * Every test runs the bundle from a lone copy: one file in a fresh temp dir
  * with no node_modules on its resolution path (copyBundleAlone throws if one
  * exists). The AL language server is a stand-in, so these run without the
- * real LS (a `node` with no arguments waits on its stdin and never answers
- * `initialize`; MCP stays up and the tools under test do not need the LS).
+ * real LS (a `node` with no arguments reads stdin as a script and exits, so LSP
+ * init fails in the background; MCP stays up and the tools under test do not need the LS).
  */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { startBridge, copyBundleAlone } from "../helpers/bridge.mjs";
 
 let lone; // path of the lone bundle copy
-let dummyLs; // stand-in language server: node itself, which just idles on its stdin
+let dummyLs; // stand-in language server: node itself; it spawns but never speaks LSP
 let project; // AL project whose launch.json points at a closed port
 const open = [];
 
@@ -93,8 +93,8 @@ test("AC3: al_run_tests on the lone bundle fails with a connection error", { tim
   };
   const bundled = await call(lone);
   assert.doesNotMatch(bundled, /Cannot find module|MODULE_NOT_FOUND|Dynamic require|not supported/i);
-  assert.match(bundled, /ECONNREFUSED|fetch failed|negotiat|connect/i);
+  assert.match(bundled, /ECONNREFUSED|fetch failed|negotiat/i);
   // Same error class as the unbundled server, so the match above is not vacuous.
   const plain = await call(undefined);
-  assert.match(plain, /ECONNREFUSED|fetch failed|negotiat|connect/i);
+  assert.match(plain, /ECONNREFUSED|fetch failed|negotiat/i);
 });

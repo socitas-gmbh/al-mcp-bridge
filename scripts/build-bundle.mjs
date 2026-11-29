@@ -86,14 +86,11 @@ const result = await build({
 
 // Guard (no silent fallback): the output must need nothing but Node builtins
 // and the optional dependencies above.
-// True when `index` sits inside a '...', "..." or `...` literal on its own line.
-function isInsideLiteral(code, index) {
+// True when the match is the text of ajv's generated-source templates:
+// `<x>.code = 'require(...)...'` or a codegen_1._`require(...)...` template.
+function isCodegenText(code, index) {
   const lineStart = code.lastIndexOf("\n", index) + 1;
-  const before = code.slice(lineStart, index);
-  for (const q of ["'", "`"]) {
-    if ((before.split(q).length - 1) % 2 === 1) return true;
-  }
-  return false;
+  return /(\.code = '|codegen_1\._\)`|\.formats = \(0, codegen_1\._\)`)$/.test(code.slice(lineStart, index));
 }
 
 function guard() {
@@ -107,8 +104,15 @@ function guard() {
   for (const m of code.matchAll(/\b(?:__require|require)\(\s*(["'])([^"']+)\1\s*\)/g)) {
     const id = m[2];
     if (isBuiltin(id) || OPTIONAL_EXTERNALS.includes(id)) continue;
-    if (AJV_CODEGEN_TEXT.has(id) && isInsideLiteral(code, m.index)) continue;
+    if (AJV_CODEGEN_TEXT.has(id) && isCodegenText(code, m.index)) continue;
     problems.push(`runtime require of "${id}"`);
+  }
+  // A require whose argument is not a plain string literal cannot be checked
+  // and fails at runtime ("Dynamic require ... is not supported").
+  for (const m of code.matchAll(/\b(?:__require|require)\(\s*(?!["'][^"']*["']\s*\))([^)\n]{0,60})/g)) {
+    const line = code.slice(code.lastIndexOf("\n", m.index) + 1, m.index);
+    if (/(function|=>|=\s*\(?)\s*$/.test(line) && /^[a-z]\)?$/.test(m[1])) continue; // shim definition
+    problems.push(`non-literal require(${m[1].trim()})`);
   }
   if (problems.length > 0) {
     throw new Error(

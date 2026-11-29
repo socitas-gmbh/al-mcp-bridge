@@ -11,7 +11,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { REPO_ROOT } from "../helpers/bridge.mjs";
 
-const workflow = readFileSync(resolve(REPO_ROOT, ".github", "workflows", "test.yml"), "utf8");
+const workflow = readFileSync(resolve(REPO_ROOT, ".github", "workflows", "test.yml"), "utf8")
+  .split("\n")
+  .filter((l) => !/^\s*#/.test(l)) // a commented-out step is not a step
+  .join("\n");
 const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"), "utf8"));
 
 /** Split the `jobs:` section into { name, body } blocks (2-space-indented keys). */
