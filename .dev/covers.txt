@@ -1,0 +1,9 @@
+package.json
+package-lock.json
+scripts/build-bundle.mjs
+tests/helpers/bridge.mjs
+tests/unit/bundle.test.mjs
+tests/unit/ci-workflow.test.mjs
+tests/e2e/bundle.parity.test.mjs
+.github/workflows/test.yml
+README.md
