@@ -7,8 +7,9 @@
  * run — the alternative is a flaky "no tools" error from deep inside the LS
  * spawn path.
  */
-import { readFileSync, existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync, existsSync, mkdtempSync, copyFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, resolve, join, parse } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -26,6 +27,29 @@ export function readAlLsCurrent() {
   return JSON.parse(readFileSync(p, "utf8"));
 }
 
+export const BUNDLE_FILE = resolve(REPO_ROOT, "dist", "al-mcp-bridge.mjs");
+
+/**
+ * Copy the single-file bundle, and nothing else, into a fresh temp dir and
+ * return the copy's path. Throws (never skips) if a `node_modules` exists on
+ * the copy's resolution path, because then "runs alone" would prove nothing.
+ */
+export function copyBundleAlone() {
+  if (!existsSync(BUNDLE_FILE)) {
+    throw new Error(`[bridge] ${BUNDLE_FILE} not found — run \`npm run build:bundle\`.`);
+  }
+  const dir = mkdtempSync(join(tmpdir(), "al-bridge-lone-"));
+  const target = join(dir, "al-mcp-bridge.mjs");
+  copyFileSync(BUNDLE_FILE, target);
+  for (let d = dir; ; d = dirname(d)) {
+    if (existsSync(join(d, "node_modules"))) {
+      throw new Error(`[bridge] node_modules found at ${d}; the lone-copy check is void.`);
+    }
+    if (d === parse(d).root) break;
+  }
+  return target;
+}
+
 export function fixturePath(name) {
   return resolve(REPO_ROOT, "tests", "fixtures", name);
 }
@@ -39,13 +63,16 @@ export function fixturePath(name) {
  * @param {string[]=} opts.extraAnalyzers — analyzer DLLs to layer on top of
  *   whatever `.vscode/settings.json` already specifies. Semicolon-joined
  *   into `AL_EXTRA_CODE_ANALYZERS` for the bridge.
+ * @param {string=} opts.entry — server file to run (default dist/index.js).
+ * @param {string=} opts.lsPath — language server path (default: tests/.al-ls).
+ * @param {object=} opts.env — extra environment variables for the child.
  * @param {number=} opts.diagnosticsSettleMs — overrides `AL_DIAGNOSTICS_SETTLE_MS`.
  *   Tests usually want this higher than the 750ms default because first-pass
  *   analyzer runs on a cold workspace take several seconds.
  */
 export async function startBridge(opts) {
-  const info = readAlLsCurrent();
-  const distIndex = resolve(REPO_ROOT, "dist", "index.js");
+  const info = opts.lsPath ? { languageServerPath: opts.lsPath } : readAlLsCurrent();
+  const distIndex = opts.entry ?? resolve(REPO_ROOT, "dist", "index.js");
   if (!existsSync(distIndex)) {
     throw new Error(`[bridge] ${distIndex} not found — run \`npm run build\`.`);
   }
@@ -53,9 +80,12 @@ export async function startBridge(opts) {
   const env = {
     ...process.env,
     AL_LS_PATH: info.languageServerPath,
-    AL_WORKSPACE: opts.workspace,
+    ...(opts.workspace ? { AL_WORKSPACE: opts.workspace } : {}),
     AL_DIAGNOSTICS_SETTLE_MS: String(opts.diagnosticsSettleMs ?? 5000),
   };
+  if (!opts.workspace) delete env.AL_WORKSPACE;
+  Object.assign(env, opts.env ?? {});
+  delete env.NODE_PATH; // a lone copy must not borrow modules from anywhere
   if (opts.extraAnalyzers?.length) {
     env.AL_EXTRA_CODE_ANALYZERS = opts.extraAnalyzers.join(";");
   }

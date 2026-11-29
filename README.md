@@ -517,7 +517,9 @@ Passwords are never logged, never returned in MCP responses, and scrubbed from e
 
 | Script | Command | Description |
 |---|---|---|
-| **Build** | `npm run build` | Compile TypeScript to `dist/` |
+| **Build** | `npm run build` | Compile TypeScript to `dist/` and emit the single-file bundle `dist/al-mcp-bridge.mjs` |
+| **Bundle** | `npm run build:bundle` | Emit only the single-file bundle (needs no prior `tsc`) |
+| **Start bundle** | `npm run start:bundle` | Run `dist/al-mcp-bridge.mjs` |
 | **Watch** | `npm run dev` | Compile in watch mode |
 | **Type check** | `npm run typecheck` | Type-check without emitting output |
 | **Start** | `npm start` | Run `dist/index.js` directly |
@@ -529,6 +531,23 @@ Passwords are never logged, never returned in MCP responses, and scrubbed from e
 | **Smoke compile** | `node scripts/smoke-compile.mjs` | Smoke test: `al_compile` |
 | **Smoke publish** | `node scripts/smoke-publish.mjs` | Smoke test: `al_publish` |
 | **Smoke run tests** | `node scripts/smoke-runtests.mjs` | Smoke test: `al_run_tests` |
+
+### Single-file build
+
+`npm run build:bundle` writes `dist/al-mcp-bridge.mjs`: the whole server and its npm dependencies in
+one file. Copy that one file anywhere; it runs with plain `node`, with no `node_modules` next to it:
+
+```bash
+node al-mcp-bridge.mjs        # same environment variables as `node dist/index.js`
+```
+
+The AL language server is not part of the bundle; it still comes from the installed AL extension
+(`AL_LS_PATH` or autodetect). `node dist/index.js` (and `bin`, `npm start`) stay as they are.
+
+The build stops with an error, and does not write a multi-file layout, if the output would still
+need a package at runtime. `@microsoft/signalr` (used by `al_run_tests`) loads `ws`, `eventsource`
+and friends through an indirect `require` that bundlers cannot follow; `scripts/build-bundle.mjs`
+rewrites those calls so they are bundled too.
 
 ---
 

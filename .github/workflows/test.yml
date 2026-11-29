@@ -56,6 +56,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      # `npm run build` already emits it; this step fails the job on its own
+      # line if the single-file bundle cannot be built. The bundle checks run
+      # in the unit (AC1-AC3) and e2e (AC4) steps below.
+      - name: Build single-file bundle
+        run: npm run build:bundle
+
       - name: Typecheck
         run: npm run typecheck
 
