@@ -645,3 +645,11 @@ C# would offer in-proc access to `Microsoft.Dynamics.Nav.CodeAnalysis` primitive
 
 - `al_list_event_publishers` — via `al/getEventPublishersRequest`
 - `al_check_symbols` — via `al/checkSymbols`, post-edit validation
+
+## Publishing to al-mcps
+
+A push to `main` whose tests pass (`.github/workflows/test.yml`, job `publish`) builds the single-file bundle and
+publishes it into the `al-mcps` plugin of `socitas-gmbh/claude-al-development` (`scripts/publish-to-almcps.mjs`):
+one commit with a bumped plugin version and a source record naming this repo and the full commit. A run for a
+commit older than the published one ends without publishing. Needs the Actions secret `ALMCPS_PUBLISH_TOKEN`
+(fine-grained token, *Contents: read and write* on `claude-al-development` only). Pull request runs never get it.

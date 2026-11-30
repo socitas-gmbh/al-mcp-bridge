@@ -7,6 +7,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   e2e:
     strategy:
@@ -81,3 +84,37 @@ jobs:
           path: |
             tests/.al-ls/**/EditorServices.log
           if-no-files-found: ignore
+
+  # Publishes the built bundle into the al-mcps plugin (claude-al-development) after the tests above are green on
+  # every OS. Only for a push to main: a pull request or fork run never reaches this job, so it never sees the secret.
+  publish:
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: almcps-publish
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: the receiver checks that this commit is not older than the one already published.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build bundle
+        run: npm run build:bundle
+
+      - name: Publish into al-mcps
+        run: node scripts/publish-to-almcps.mjs --bundle dist/al-mcp-bridge.mjs --remote https://github.com/socitas-gmbh/claude-al-development.git --source-repo .
+        env:
+          PUBLISH_GIT_TOKEN: ${{ secrets.ALMCPS_PUBLISH_TOKEN }}
