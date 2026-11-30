@@ -60,3 +60,10 @@ test("AC10: the publish job runs the wrapper, not an inline git or curl with the
   assert.doesNotMatch(publish, /\b(curl|wget)\b/);
   assert.doesNotMatch(publish, /\bgit\s+(push|clone|remote)\b/);
 });
+
+test("AC1: the publish step builds the al-mcp-bridge bundle into claude-al-development from this checkout", () => {
+  const step = publish.split("\n").find((l) => /run:\s*node scripts\/publish-to-almcps\.mjs/.test(l)) ?? "";
+  assert.match(step, /--bundle dist\/al-mcp-bridge\.mjs\b/);
+  assert.match(step, /--remote https:\/\/github\.com\/socitas-gmbh\/claude-al-development\.git\b/);
+  assert.match(step, /--source-repo \.(\s|$)/);
+});

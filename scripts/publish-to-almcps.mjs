@@ -62,12 +62,15 @@ const dir = mkdtempSync(join(tmpdir(), "almcps-"));
 let code = 1;
 try {
   const clone = git(tmpdir(), ["clone", "--quiet", "--depth", "1", "--single-branch", "--branch", o.branch, "--no-tags", "--", o.remote, dir]);
-  if (clone.status !== 0) fail(1, `clone of the receiving repo failed: ${(clone.stderr || "").trim()}`);
+  if (clone.status !== 0) { err(`publish-to-almcps: clone of the receiving repo failed: ${(clone.stderr || "").trim()}`); throw null; }
   const script = join(dir, "scripts", "publish-bundles.mjs");
-  if (!existsSync(script)) fail(1, "the receiving repo has no scripts/publish-bundles.mjs");
+  if (!existsSync(script)) { err("publish-to-almcps: the receiving repo has no scripts/publish-bundles.mjs"); throw null; }
   const r = spawnSync(process.execPath, [script, "--remote", o.remote, "--branch", o.branch, "--source-commit", sha,
     "--source-name", "al-mcp-bridge", "--source-repo", sourceRepo, "--bundle", `al-bridge=${bundle}`], { env: process.env, stdio: "inherit" });
   code = r.status ?? 1;
+} catch (e) {
+  if (e !== null) { err(`publish-to-almcps: ${e?.message ?? e}`); }
+  code = 1;
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

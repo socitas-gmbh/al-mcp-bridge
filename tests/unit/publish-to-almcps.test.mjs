@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { REPO_ROOT } from "../helpers/bridge.mjs";
@@ -39,8 +39,9 @@ function fixture() {
   const bundle = join(root, "bundle.mjs");
   writeFileSync(bundle, "// bundle\n");
   const out = join(root, "stub-out.json");
+  const tmpLeft = () => readdirSync(tmpdir()).filter((n) => n.startsWith("almcps-")).length;
   const run = (args, env = {}) => spawnSync(process.execPath, [SCRIPT, ...args], { env: { ...ENV, STUB_OUT: out, ...env }, encoding: "utf8" });
-  return { root, bare, src, bundle, out, run, sha: git(src, "rev-parse", "HEAD"), done: () => rmSync(root, { recursive: true, force: true }) };
+  return { root, bare, src, bundle, out, run, sha: git(src, "rev-parse", "HEAD"), tmpLeft, done: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 test("AC1: the receiver gets the al-bridge bundle, source name al-mcp-bridge, the full HEAD sha and --source-repo", () => {
@@ -69,10 +70,10 @@ test("AC2: a missing or empty bundle ends non-zero without cloning or running th
   } finally { f.done(); }
 });
 
-test("AC2: the receiver's exit codes 1, 3 and 4 are the run's exit code", () => {
+test("AC2: the receiver's exit codes 1, 2, 3 and 4 are the run's exit code", () => {
   const f = fixture();
   try {
-    for (const code of [1, 3, 4]) {
+    for (const code of [1, 2, 3, 4]) {
       const r = f.run(["--bundle", f.bundle, "--remote", f.bare, "--source-repo", f.src], { STUB_EXIT: String(code) });
       assert.equal(r.status, code);
     }
@@ -82,9 +83,11 @@ test("AC2: the receiver's exit codes 1, 3 and 4 are the run's exit code", () => 
 test("AC2: an unreachable receiving repo fails the run", () => {
   const f = fixture();
   try {
+    const before = f.tmpLeft();
     const r = f.run(["--bundle", f.bundle, "--remote", join(f.root, "missing.git"), "--source-repo", f.src]);
     assert.notEqual(r.status, 0);
     assert.ok(!existsSync(f.out));
+    assert.equal(f.tmpLeft(), before, "no temp clone left behind");
   } finally { f.done(); }
 });
 
